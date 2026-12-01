@@ -372,7 +372,9 @@ uv run scripts/build.py    # check both builds
 uv run scripts/build.py staff
 ```
 
-Only template files change; your notes, sheets and settings are left alone. Two files mix
+Only template files change; your notes, sheets and settings are left alone. The starter
+content (`notes/chapter1.qmd` and the sheet folders the wizard created) is made only when the
+module is created: if you delete it, an update does not bring it back. Two files mix
 both (`notes/_quarto.yml` and `pyproject.toml`): if you and the template changed the same
 lines, copier marks the conflict in the file (`<<<<<<<`) for you to resolve. Then commit.
 
