@@ -55,7 +55,8 @@ changes to the template are included.
 - Template-owned files start with a "Template file: do not edit it in a module" line;
   module-owned files are listed under `_skip_if_exists` in `copier.yml`, so `copier update`
   never touches them. Keep that list and the module README ("Template and module files")
-  in step.
+  in step. Starter content that a module may delete (the placeholder chapter, the stub
+  sheets) is also in `_exclude` for updates, so that `copier update` does not re-create it.
 - **On GitHub**, the same test runs on Ubuntu and macOS for every pull request that touches
   the template (and by hand: Actions > Test template > Run workflow). Windows is tested
   locally.

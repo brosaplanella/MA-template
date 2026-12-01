@@ -7,7 +7,7 @@
 # (markers [[ ... ]] and [% ... %], so that Quarto's {{< ... >}} shortcodes are left alone).
 
 _subdirectory: template
-_min_copier_version: "9.3"   # the yield tag, used for the numbered sheet folders
+_min_copier_version: "9.5"   # yield tag (9.3); _copier_operation in _exclude (9.5)
 _answers_file: .copier-answers.yml
 _envops:
   block_start_string: "[%"
@@ -33,6 +33,19 @@ _skip_if_exists:
   - sheets/problem-sheets/**
   - sheets/assignments/**
   - uv.lock
+
+# Starter content: created by `copier copy` only, so that `copier update` does not bring back
+# a placeholder chapter or a stub sheet that the module has deleted (#49). Adding sheets is
+# done by copying a folder, not by changing the answers. Setting _exclude replaces copier's
+# default list, so its relevant entries are repeated first.
+_exclude:
+  - "~*"
+  - "*.py[co]"
+  - "__pycache__"
+  - ".DS_Store"
+  - "[% if _copier_operation == 'update' %]notes/chapter1.qmd[% endif %]"
+  - "[% if _copier_operation == 'update' %]sheets/problem-sheets/**[% endif %]"
+  - "[% if _copier_operation == 'update' %]sheets/assignments/**[% endif %]"
 
 _message_after_copy: |
   Module [[ module_code ]] created in [[ _copier_conf.dst_path ]]. Next:
