@@ -16,6 +16,7 @@ for inspection: cd there and `uv run quarto preview ...`). Uncommitted changes t
 template are included. Needs uv; copier is run with uvx.
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -56,6 +57,17 @@ apply_style()
 fig, ax = plt.subplots(figsize=(3, 2))
 ax.plot([0, 1], [0, 1])
 plt.show()
+```
+
+```{python}
+#| label: fig-test-pair
+#| fig-cap: "Two panels (subfigures, numbered from their parent by notes_xref.py)."
+#| fig-subcap: ["Left.", "Right."]
+#| layout-ncol: 2
+for slope in (1, -1):
+    fig, ax = plt.subplots(figsize=(2, 2))
+    ax.plot([0, 1], [0, slope])
+    plt.show()
 ```
 """
 
@@ -195,8 +207,16 @@ def add_extras(dest: Path) -> None:
 
 def check_extras(dest: Path) -> list[str]:
     figs = dest / "sheets" / "problem-sheets" / "problem-sheet-1" / "figs"
-    return [f"TikZ figure not built: {name}" for name in ("test-figure.pdf", "test-figure.svg")
-            if not (figs / name).exists()]
+    problems = [f"TikZ figure not built: {name}" for name in ("test-figure.pdf", "test-figure.svg")
+                if not (figs / name).exists()]
+    # Subfigures in the label map for {{< notes >}}: numbered from their parent, as Quarto does
+    xref = json.loads((dest / "_shared" / "generated" / "notes-xref.json").read_text(encoding="utf-8"))
+    parent = xref.get("fig-test-pair", {}).get("number")
+    for key, letter in (("fig-test-pair-1", "a"), ("fig-test-pair-2", "b")):
+        got = xref.get(key, {}).get("number")
+        if parent is None or got != f"{parent} ({letter})":
+            problems.append(f"notes-xref.json: {key} numbered {got!r}, expected '{parent} ({letter})'")
+    return problems
 
 
 def check_leak_detected(dest: Path) -> None:
