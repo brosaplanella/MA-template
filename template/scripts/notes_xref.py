@@ -49,7 +49,7 @@ NAMES = {
 def number(key: str, entry: dict, chapters: bool) -> tuple[str, str]:
     """(name, number) for one index entry, e.g. ("Section", "2.3")."""
     prefix = key.split("-", 1)[0]
-    section = list(entry["order"]["section"])
+    section = list(entry["order"].get("section") or [])
     if prefix == "sec":
         while section and section[-1] == 0:
             section.pop()
@@ -61,6 +61,26 @@ def number(key: str, entry: dict, chapters: bool) -> tuple[str, str]:
     if chapters and section and section[0]:
         n = f"{section[0]}.{n}"
     return name, n
+
+
+def letter(n: int) -> str:
+    """Subfigure letter, as Quarto's default (subref-labels: alpha a): 1 -> a, 27 -> aa."""
+    s = ""
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        s = chr(ord("a") + r) + s
+    return s
+
+
+def numbers(entries: list[dict], chapters: bool) -> dict[str, tuple[str, str]]:
+    """(name, number) for every entry of one file. A subfigure (an entry with a `parent`, and
+    no section number) is numbered from its parent, as Quarto does: "Figure 2.3 (a)"."""
+    result = {e["key"]: number(e["key"], e, chapters) for e in entries if "parent" not in e}
+    for e in entries:
+        if "parent" in e:
+            name, n = result.get(e["parent"], number(e["key"], e, chapters))
+            result[e["key"]] = (name, f"{n} ({letter(int(e['order']['number']))})")
+    return result
 
 
 def build() -> dict:
@@ -76,9 +96,7 @@ def build() -> dict:
                 continue
             data = json.loads((XREF / xref_id).read_text(encoding="utf-8"))
             chapters = bool(data.get("options", {}).get("chapters"))
-            for entry in data["entries"]:
-                key = entry["key"]
-                name, n = number(key, entry, chapters)
+            for key, (name, n) in numbers(data["entries"], chapters).items():
                 if key in labels:
                     print(f"notes_xref: label {key} appears twice ({source})", file=sys.stderr)
                 labels[key] = {"name": name, "number": n, "page": Path(output).as_posix()}
