@@ -132,10 +132,30 @@ assignments:
 
 - `false` (the default): the student build leaves the solutions out completely.
 - `true`: the student build includes them, without marks and marker notes, with a
-  "Solutions released on …" line.
+  "Solutions released on …" line ("Solutions released." when `release-date` is empty).
+  `show-release-note: false` leaves that line out.
 
-Problem sheets work the same way. If you always publish problem-sheet solutions together with
-the sheet, set `solutions-released: true` under `problem-sheets: defaults:` once.
+Problem sheets work the same way. A sheet's own entry wins over `defaults:`; settings missing
+there (or empty) come from `defaults:`. If you always publish problem-sheet solutions together
+with the sheet, set `solutions-released: true` under `problem-sheets: defaults:` once, and
+delete the `solutions-released: false` lines under the individual sheets.
+
+**Upload everything hidden, unhide when due.** A common Moodle routine is to upload all
+problem-sheet solutions at the start of term as hidden files and unhide each one on its day.
+For this, release them all in the build and drop the line, whose date would be wrong whenever
+a file is unhidden on another day:
+
+```yaml
+problem-sheets:
+  defaults:
+    solutions-released: true
+    show-release-note: false
+```
+
+(and no `solutions-released: false` under the individual sheets). The leak check then treats
+these solutions as released, so **Moodle's "hidden" setting is the only protection**: check
+the visibility of every file after each upload. Keep releasing assignment solutions one by one
+with `solutions-released`, so that the build itself leaves them out until they are due.
 
 **Leak check.** After every student build a check reads the same flags and looks through
 `_build/student/`. It fails the build (and refuses to make the upload folder) if it finds a
