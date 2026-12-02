@@ -73,20 +73,23 @@ for slope in (1, -1):
 
 
 LATEX_SHEET = r"""\documentclass{article}
+\usepackage{physics,mathtools}
 \newcommand{\R}{\mathbb{R}}
+\newcommand{\medium}{(M)\;}
+\newcommand{\hard}{(H)\;}
 \begin{document}
 \maketitle
 \begin{enumerate}
-  \item Solve $\dv{y}{x} = y$ for $x \in \R$.
+  \item \medium Solve $\dv{y}{x} = y$ for $x \in \R$ and $\abs{x} < 1$.
   \begin{enumerate}
     \item A first part, with
     \begin{align*}
       y &= e^{x}, \\
       \bfx &= \bfzero.
     \end{align*}
-    \item A second part.
+    \item \hard A second part, as in Definition~2.1.
   \end{enumerate}
-  \item Another question.
+  \item Another question; the \hard{} ones are long.
 \end{enumerate}
 \end{document}
 """
@@ -168,23 +171,35 @@ def import_latex_sheet(dest: Path) -> list[str]:
     source.parent.mkdir(exist_ok=True)
     source.write_text(LATEX_SHEET, encoding="utf-8")
     qmd = dest / "sheets" / "problem-sheets" / "problem-sheet-2" / "problem-sheet-2.qmd"
-    run(["uv", "run", "scripts/import_latex.py", "sheet", str(source),
-         qmd.relative_to(dest).as_posix(), "--force"], dest)
+    report = run(["uv", "run", "scripts/import_latex.py", "sheet", str(source),
+                  qmd.relative_to(dest).as_posix(), "--force",
+                  "--difficulty", "medium=2,hard=3"], dest)
     text = qmd.read_text(encoding="utf-8")
     macros = dest / "_scratch" / "imported-macros.tex"
-    expected = ["## Question 1", "## Question 2", "(a) A first part", "(b) A second part",
+    expected = ["## Question 1 [2]{.difficulty}", "## Question 2", "(a) A first part",
+                "(b) [3]{.difficulty} A second part", "the [3]{.difficulty} ones",
                 "\\begin{aligned}"]
     problems = [f"import_latex: '{e}' missing" for e in expected if e not in text]
     if "{=latex}" in text:
         problems.append("import_latex: raw LaTeX left in the output")
-    if not macros.exists() or "\\R}" not in macros.read_text(encoding="utf-8"):
+    collected = macros.read_text(encoding="utf-8") if macros.exists() else ""
+    if "\\R}" not in collected:
         problems.append("import_latex: \\R not collected in _scratch/imported-macros.tex")
-    if "\\R" in text:  # \R is not in macros.tex, so the build would fail: use the template's
-        qmd.write_text(text.replace("\\R", "\\mathbb{R}"), encoding="utf-8")
+    if "\\medium" in collected:
+        problems.append("import_latex: difficulty macro \\medium in _scratch/imported-macros.tex")
+    # The report: the physics command used (nothing about mathtools), the reference by number
+    for e in ("physics, not available", "\\abs (1)", ": Definition 2.1"):
+        if e not in report:
+            problems.append(f"import_latex: '{e}' missing from the report")
+    if "mathtools" in report:
+        problems.append("import_latex: mathtools reported, although none of its commands is used")
+    # \R and \abs are not in macros.tex, so the build would fail: replace them
+    qmd.write_text(text.replace("\\R", "\\mathbb{R}").replace("\\abs{x}", "|x|"), encoding="utf-8")
     return problems
 
 
-def run(cmd: list[str], cwd: Path, expect_failure: bool = False) -> None:
+def run(cmd: list[str], cwd: Path, expect_failure: bool = False) -> str:
+    """Run cmd in cwd and return its standard output."""
     env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
     print("  $", " ".join(cmd), "(expecting failure)" if expect_failure else "")
     result = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True,
@@ -194,6 +209,7 @@ def run(cmd: list[str], cwd: Path, expect_failure: bool = False) -> None:
     if not expect_failure and result.returncode != 0:
         print(result.stdout[-4000:], result.stderr[-4000:], sep="\n")
         raise SystemExit(f"FAILED: {' '.join(cmd)} (in {cwd})")
+    return result.stdout
 
 
 def add_extras(dest: Path) -> None:
