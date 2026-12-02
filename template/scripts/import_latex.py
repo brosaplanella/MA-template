@@ -3,6 +3,7 @@
 
     uv run scripts/import_latex.py sheet OLD.tex sheets/problem-sheets/problem-sheet-3/problem-sheet-3.qmd
     uv run scripts/import_latex.py sheet OLD.tex .../problem-sheet-3/problem-sheet-3-solutions.qmd --force
+    uv run scripts/import_latex.py sheet OLD.tex ... --difficulty easy=1,medium=2,hard=3
     uv run scripts/import_latex.py notes OLD/main.tex [--force]
 
 What it does (Pandoc does the conversion):
@@ -11,6 +12,8 @@ What it does (Pandoc does the conversion):
   inlined) becomes Markdown; maths is kept as written, with macros unexpanded
 - sheet: top-level \\begin{enumerate} items become "## Question N", the next level (a), (b),
   ... and the level below (i), (ii), ...; title and header box come from the destination
+- sheet, with --difficulty easy=1,medium=2,hard=3: those macros become [N]{.difficulty}, in
+  the "## Question N" heading when a question starts with one
 - notes: one notes/chapterN.qmd per \\chapter (per \\section for article-class notes); the
   text before the first chapter goes to _scratch/imported-preface.md; the chapter list for
   notes/_quarto.yml is printed (that file is not edited)
@@ -86,6 +89,9 @@ KNOWN_PACKAGES = {
 # Environments that only draw a box or group equations: their content is kept, unwrapped
 UNWRAP = ("mdframed", "framed", "tcolorbox", "subequations")
 
+# Words in a macro's name that suggest a difficulty level (for the --difficulty suggestion)
+DIFFICULTY_WORDS = {"easy": 1, "medium": 2, "hard": 3}
+
 DEFINITION = re.compile(
     r"\\(?:(?:re|provide)?newcommand\*?|DeclareMathOperator\*?|def)\s*\{?\\([A-Za-z]+)\}?")
 NEWTHEOREM = re.compile(r"\\newtheorem\*?\s*\{([^}]+)\}\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}")
@@ -105,6 +111,10 @@ end
 local others = {}  -- other \newtheorem environments -> printed name (no Quarto equivalent)
 for env, printed in (os.getenv("IMPORT_OTHERS") or ""):gmatch("([^%s=]+)=(%S+)") do
   others[env] = printed:gsub("_", " ")
+end
+local difficulty = {}  -- difficulty macro (--difficulty) -> level
+for name, level in (os.getenv("IMPORT_DIFFICULTY") or ""):gmatch("([^%s=]+)=(%S+)") do
+  difficulty[name] = level
 end
 local READER = "latex-latex_macros-auto_identifiers+raw_tex"
 
@@ -216,6 +226,28 @@ local function raw_inline(el)
     report("DROPPED", name)
     return {}
   end
+  -- \medium, \medium{} -> [2]{.difficulty} (a question's own is moved to its heading later)
+  local macro = el.text:match("^%s*\\(%a+)%s*{?}?%s*$")
+  if macro and difficulty[macro] then
+    report("DIFFICULTY", macro)
+    local span = pandoc.Span({ pandoc.Str(difficulty[macro]) }, pandoc.Attr("", { "difficulty" }, {}))
+    if el.text:match("%s$") then return { span, pandoc.Space() } end
+    return span
+  end
+end
+
+-- A difficulty span at the start of a question's first paragraph: removed from there and
+-- returned, for the heading ("## Question 1 [2]{.difficulty}")
+local function take_difficulty(blocks)
+  local first = blocks[1]
+  if not (first and (first.t == "Para" or first.t == "Plain")) then return nil end
+  local span = first.content[1]
+  if not (span and span.t == "Span" and span.classes:includes("difficulty")) then return nil end
+  first.content:remove(1)
+  while first.content[1] and (first.content[1].t == "Space" or first.content[1].t == "SoftBreak") do
+    first.content:remove(1)
+  end
+  return span
 end
 
 local function image(el)
@@ -455,7 +487,10 @@ function Pandoc(doc)
     if mode == "sheet" and block.t == "OrderedList" then
       for _, item in ipairs(block.content) do
         n = n + 1
-        out:insert(pandoc.Header(2, "Question " .. n))
+        local heading = pandoc.Inlines("Question " .. n)
+        local level = take_difficulty(item)
+        if level then heading:extend({ pandoc.Space(), level }) end
+        out:insert(pandoc.Header(2, heading))
         out:extend(restyle(pandoc.Blocks(item), 1))
       end
     elseif mode == "notes" and block.t == "Header" and block.level == 1 then
@@ -588,6 +623,12 @@ def defined_names(path: Path) -> set[str]:
     return {m.group(1) for m in DEFINITION.finditer(strip_comments(path.read_text(encoding="utf-8")))}
 
 
+def known_macros() -> set[str]:
+    """Macros the module already has: the template's and its own."""
+    return (defined_names(ROOT / "_shared" / "macros-template.tex")
+            | defined_names(ROOT / "_shared" / "macros.tex"))
+
+
 def theorem_kinds(full: str) -> tuple[dict[str, str], dict[str, str]]:
     """Environment -> Quarto prefix, and the other \\newtheorem environments -> printed name."""
     kinds = {name: prefix for name, prefix in QUARTO_KINDS.items()}
@@ -640,8 +681,9 @@ def find_image(src: str, dirs: list[Path]) -> Path | None:
 class Import:
     """One conversion: the Markdown and what the Lua filter reported."""
 
-    def __init__(self, source: Path, mode: str):
-        self.source = source
+    def __init__(self, source: Path, mode: str, difficulty: dict[str, str] | None = None):
+        self.source, self.mode = source, mode
+        self.difficulty = difficulty or {}
         base = source.resolve().parent
         self.full = read_with_inputs(source, base)
         self.defs = definitions(self.full)
@@ -661,6 +703,7 @@ class Import:
             lua.write_text(LUA_FILTER, encoding="utf-8")
             env = {**os.environ, "IMPORT_MODE": mode, "IMPORT_LAYOUT": " ".join(LAYOUT),
                    "IMPORT_UNWRAP": " ".join(UNWRAP),
+                   "IMPORT_DIFFICULTY": " ".join(f"{k}={v}" for k, v in self.difficulty.items()),
                    "IMPORT_THEOREMS": " ".join(f"{k}={v}" for k, v in self.kinds.items()),
                    "IMPORT_OTHERS": " ".join(f"{k}={re.sub(r'\s+', '_', v)}"
                                              for k, v in self.others.items())}
@@ -718,14 +761,15 @@ class Import:
         self.copied = list(copied)
         self.images = folder
 
+    def used_macros(self) -> set[str]:
+        """Macros defined in the source and used in the body."""
+        return {n for n in self.defs if re.search(r"\\" + n + r"(?![A-Za-z])", self.body)}
+
     def collect_macros(self) -> list[str]:
         """Macros defined in the source and used in the body, minus those already known."""
-        used = {n for n in self.defs if re.search(r"\\" + n + r"(?![A-Za-z])", self.body)}
-        known = (defined_names(ROOT / "_shared" / "macros-template.tex")
-                 | defined_names(ROOT / "_shared" / "macros.tex"))
         target = SCRATCH / "imported-macros.tex"
         already = defined_names(target)
-        new = sorted(used - known - already)
+        new = sorted(self.used_macros() - known_macros() - already - set(self.difficulty))
         if new:
             target.parent.mkdir(exist_ok=True)
             with target.open("a", encoding="utf-8", newline="\n") as f:
@@ -745,6 +789,18 @@ class Import:
         unwrapped = Counter(self.values("UNWRAPPED"))
         if unwrapped:
             print("  unwrapped: " + ", ".join(f"{k} ({v})" for k, v in unwrapped.items()))
+        levels = Counter(self.values("DIFFICULTY"))
+        if levels:
+            print("  difficulty markers converted: " + ", ".join(
+                f"\\{k} -> [{self.difficulty[k]}]{{.difficulty}} ({v})" for k, v in levels.items()))
+        elif self.mode == "sheet" and not self.difficulty:
+            guess = {n: level for n in sorted(self.used_macros() - known_macros())
+                     for word, level in DIFFICULTY_WORDS.items() if word in n.lower()}
+            if guess:
+                option = ",".join(f"{n}={v}" for n, v in sorted(guess.items(), key=lambda kv: kv[1]))
+                print("  the source defines macros that look like difficulty levels ("
+                      + ", ".join("\\" + n for n in guess) + "): to turn them into "
+                      f"[N]{{.difficulty}}, import again with --difficulty {option}")
         theorems = Counter(self.values("THEOREM"))
         if theorems:
             print("  theorem-like blocks: " + ", ".join(f"{k} ({v})" for k, v in theorems.items()))
@@ -831,7 +887,7 @@ def raw_latex(text: str):
 
 # --- The two modes ---------------------------------------------------------------------
 
-def import_sheet(source: Path, dest: Path, force: bool) -> int:
+def import_sheet(source: Path, dest: Path, force: bool, difficulty: dict[str, str]) -> int:
     rel = dest.resolve().relative_to(ROOT).as_posix() if dest.resolve().is_relative_to(ROOT) else ""
     match = SHEET_PATH.match(rel)
     if not match:
@@ -843,7 +899,7 @@ def import_sheet(source: Path, dest: Path, force: bool) -> int:
     if not source.is_file():
         sys.exit(f"No such file: {source}")
 
-    imp = Import(source, "sheet")
+    imp = Import(source, "sheet", difficulty)
     imp.place_images(dest.parent / "figs")
     number = re.search(r"(\d+)$", sheet_id)
     title = f"{TITLES[kind]} {number.group(1) if number else sheet_id}"
@@ -908,13 +964,30 @@ def main() -> int:
     sheet.add_argument("source", type=Path, help="the LaTeX file")
     sheet.add_argument("dest", type=Path, help="sheets/<kind>/<id>/<id>[-solutions].qmd")
     sheet.add_argument("--force", action="store_true", help="replace an existing file")
-    notes = sub.add_parser("notes", help="lecture notes: one chapter per file in notes/")
+    sheet.add_argument("--difficulty", type=difficulty_option, default={},
+                       metavar="MACRO=LEVEL,...",
+                       help="difficulty macros and their level (1-3), e.g. easy=1,medium=2,hard=3: "
+                            "\\medium becomes [2]{.difficulty}")
+    notes =sub.add_parser("notes", help="lecture notes: one chapter per file in notes/")
     notes.add_argument("source", type=Path, help="the main LaTeX file")
     notes.add_argument("--force", action="store_true", help="replace existing chapter files")
     args = parser.parse_args()
     if args.mode == "sheet":
-        return import_sheet(args.source, args.dest, args.force)
+        return import_sheet(args.source, args.dest, args.force, args.difficulty)
     return import_notes(args.source, args.force)
+
+
+def difficulty_option(text: str) -> dict[str, str]:
+    """--difficulty easy=1,medium=2,hard=3 -> {"easy": "1", ...}"""
+    levels = {}
+    for item in filter(None, (i.strip() for i in text.split(","))):
+        name, _, level = item.partition("=")
+        name = name.strip().lstrip("\\")
+        if not re.fullmatch(r"[A-Za-z]+", name) or level.strip() not in ("1", "2", "3"):
+            raise argparse.ArgumentTypeError(
+                f"'{item}': write MACRO=LEVEL with a level of 1, 2 or 3, e.g. easy=1,medium=2,hard=3")
+        levels[name] = level.strip()
+    return levels
 
 
 if __name__ == "__main__":
