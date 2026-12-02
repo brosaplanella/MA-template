@@ -63,7 +63,9 @@ changes to the template are included.
 - **On GitHub**, the same test runs on Ubuntu, macOS and Windows for every pull request that
   touches the template (and by hand: Actions > Test template > Run workflow).
 - **Releases** are git tags (`v0.1.0`, `v0.1.1`, ...); `copier update` moves a module to the
-  latest one. Tag only after `test_template.py` passes.
+  latest one. Tag only after `test_template.py` passes. Each pull request adds its entry
+  under "Unreleased" in [CHANGELOG.md](CHANGELOG.md); at tagging, that heading becomes the
+  version.
 
 ## Credits
 
