@@ -320,19 +320,29 @@ first chapter goes to `_scratch/imported-preface.md`. In both:
 - `\ifdefined\x ... \else ... \fi` keeps what LaTeX would typeset; page layout commands and
   boxes (`mdframed`, ...) are dropped, keeping their content
 
+If the old sheets mark difficulty with macros of their own, name them with `--difficulty`
+(macro=level, levels 1 to 3), e.g. `--difficulty easy=1,medium=2,hard=3`: `\medium` becomes
+`[2]{.difficulty}`, in the `## Question N` heading when a question starts with it. Without the
+option, the report suggests it when the source defines macros named like easy, medium or hard.
+
 Then review:
 
 1. **The report** at the end lists what it could not convert, with line numbers in the new
-   files: your own text commands (such as `\easy`), unresolved references, packages whose
-   commands are not available (such as `physics`), and a `thebibliography` list. Unconverted
-   LaTeX stays in the file as `` `\easy`{=latex} ``: replace it (e.g. by `[1]{.difficulty}`)
-   or delete it.
+   files: your own text commands, unresolved references, commands from packages that are not
+   available (such as `physics`' `\abs`), and a `thebibliography` list. Unconverted
+   LaTeX stays in the file as `` `\easy`{=latex} ``: replace it or delete it. For sheets, it
+   also lists references by number such as "Definition 2.12": replace those to the notes by
+   `{{< notes label >}}` (see the sheet features above); the report suggests the label with that number, from
+   the last build of the notes, but check it, as old sheets may have old numbers.
 2. **Macros** the source uses are collected in `_scratch/imported-macros.tex`: copy the ones
    you need into `_shared/macros.tex` (the template's own, like `\dd` or `\bfx`, are left out).
    A `.bib` file is copied to `_scratch/`: merge it into `notes/refs.bib`.
 3. **Notes**: put the chapter list the report prints into `notes/_quarto.yml`.
 4. **Read and build**: titles, notes such as "see the lecture notes", and anything laid out by
-   hand need a human eye.
+   hand need a human eye. Render each imported file on its own
+   (`cd sheets && uv run quarto render <file>`), or all sheets with
+   `uv run scripts/build.py --only sheets`: naming several files in one `quarto render`
+   command fails.
 
 `--force` replaces existing files (such as the stubs the wizard created). If the report warns
 that paragraphs seem to be missing, compare with the source and open an issue on the template.
