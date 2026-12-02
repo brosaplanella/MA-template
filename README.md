@@ -30,8 +30,11 @@ module README, "Template updates").
 copier.yml                 the setup questions and copier settings
 template/                  what is copied into a module (files ending .jinja are filled in)
 scripts/test_template.py   generates modules from the working copy and builds them
-docs/                      design notes: brief, audits, decisions log
+docs/                      design notes: brief, audits, decisions log, handover note
 ```
+
+The [handover note](docs/handover.md) for the v0.1 freeze sums up what changed, how to check
+it, what is uncertain and what comes next.
 
 The plan and to-do list are the [GitHub issues](https://github.com/brosaplanella/MA-template/issues),
 grouped by milestone.
