@@ -86,6 +86,38 @@ KNOWN_PACKAGES = {
     "placeins", "afterpage", "rotating", "setspace", "parskip", "microtype", "natbib", "cite",
     "biblatex", "fullpage", "a4wide", "a4", "csquotes", "lipsum", "xspace", "ifthen", "etoolbox",
 }
+# Packages whose commands the script knows: only those the text uses are reported (those
+# the template or the source itself defines are left out). Other packages get a generic line.
+PACKAGE_COMMANDS = {
+    "physics": "abs norm qty pqty bqty Bqty vqty eval order comm acomm anticommutator pb "
+               "vb vbu va vu vdot cross cp curl divergence grad laplacian dd dv pdv fdv var "
+               "bra ket braket ip outerproduct dyad op ketbra expval ev matrixel mel "
+               "mqty pmqty bmqty vmqty smqty spmqty sbmqty svmqty matrixquantity "
+               "imat identitymatrix xmat xmatrix zmat zeromatrix pmat paulimatrix "
+               "dmat diagonalmatrix admat antidiagonalmatrix tr Tr trace Trace rank erf "
+               "Res pv PV",
+    "bm": "bm hm",
+    "mathtools": "coloneqq Coloneqq eqqcolon Eqqcolon coloneq vcentcolon mathclap mathllap "
+                 "mathrlap clap llap rlap prescript splitfrac splitdfrac shortintertext "
+                 "xleftrightarrow xLeftarrow xRightarrow xLeftrightarrow xmapsto xhookleftarrow "
+                 "xhookrightarrow DeclarePairedDelimiter DeclarePairedDelimiterX "
+                 "mathtoolsset adjustlimits smashoperator cramped underbracket overbracket",
+    "marvosym": "Lightning Letter Email Mobilefone Telefon Pointinghand Info Bicycle Football "
+                "Writinghand Coffeecup Clocklogo Smiley Frowny Cross Checkedbox Square "
+                "CrossedBox Mundus Moon Sun Stopsign Biohazard Radioactivity Yinyang Ankh",
+    "esint": "oiint oiiint ointctrclockwise ointclockwise varointclockwise "
+             "sqint sqiint dashint fint",
+    "cancel": "cancel bcancel xcancel cancelto",
+    "siunitx": "SI si num qty unit ang SIrange numrange qtyrange sisetup",
+    "braket": "bra ket braket Bra Ket Braket set Set",
+    "bbm": "mathbbm mathbbmss mathbbmtt",
+    "dsfont": "mathds",
+    "mathrsfs": "mathscr",
+    "stmaryrd": "llbracket rrbracket llparenthesis rrparenthesis",
+    "upgreek": "upalpha upbeta upgamma updelta upepsilon upmu uppi upsigma uptau upphi "
+               "Upgamma Updelta Uptheta Uplambda Upxi Uppi Upsigma Upphi Uppsi Upomega",
+    "pifont": "ding",
+}
 # Environments that only draw a box or group equations: their content is kept, unwrapped
 UNWRAP = ("mdframed", "framed", "tcolorbox", "subequations")
 
@@ -834,10 +866,18 @@ class Import:
         packages = [p.strip() for group in re.findall(r"\\usepackage\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}",
                                                       self.full) for p in group.split(",")]
         extra = sorted(set(packages) - KNOWN_PACKAGES)
-        if extra:
-            print("  packages the source loads (commands from them, such as \\bm or physics' "
-                  "\\vb, are not available: define them in _shared/macros.tex or replace "
-                  "them): " + ", ".join(extra))
+        have = known_macros() | set(self.defs)
+        for package in (p for p in extra if p in PACKAGE_COMMANDS):
+            used = Counter(c for c in re.findall(r"\\([A-Za-z]+)", self.body)
+                           if c in PACKAGE_COMMANDS[package].split() and c not in have)
+            if used:
+                print(f"  commands from {package}, not available (define them in "
+                      "_shared/macros.tex or replace them): "
+                      + ", ".join(f"\\{c} ({n})" for c, n in sorted(used.items())))
+        unknown = [p for p in extra if p not in PACKAGE_COMMANDS]
+        if unknown:
+            print("  packages the source loads (commands from them are not available: define "
+                  "them in _shared/macros.tex or replace them): " + ", ".join(unknown))
         bibs = re.findall(r"\\(?:bibliography|addbibresource)\s*\{([^}]+)\}", self.full)
         for name in (n.strip() for group in bibs for n in group.split(",")):
             bib = self.source.resolve().parent / (name if name.endswith(".bib") else name + ".bib")
