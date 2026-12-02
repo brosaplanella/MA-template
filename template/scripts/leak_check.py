@@ -11,6 +11,10 @@ is. The check fails if, anywhere in the folder:
   _module.yml (by marker, or by its <id>-solutions name if it has no marker);
 * a placeholder for withheld solutions was left behind.
 
+It also warns (without failing) about a sheet marked released with a release-date
+before the start of the academic year in `term`: probably last year's flag, not
+reset when the module was rolled over (see scripts/rollover.py).
+
 It runs automatically after every student render of the sheets
 (post_render_student.py) and before the upload folder is made.
 """
@@ -110,8 +114,25 @@ def check(folder: Path, conf: dict | None = None) -> list[str]:
     return problems
 
 
+def stale_releases(conf: dict) -> list[str]:
+    """Sheets marked released with a release-date before this academic year started."""
+    start, year = moduleconf.year_start(conf), moduleconf.academic_year(conf)
+    found = []
+    for kind in moduleconf.KINDS:
+        for sheet_id in conf.get(kind) or {}:
+            if sheet_id == "defaults" or not moduleconf.is_released(conf, kind, sheet_id):
+                continue
+            date = moduleconf.as_date(moduleconf.release_date(conf, kind, sheet_id))
+            if start and date and date < start:
+                found.append(f"{sheet_id}: released on {date.isoformat()}, before {year} "
+                             "started: did the rollover reset it?")
+    return found
+
+
 def main_for(folder: Path) -> int:
     """Run the check, print the result, and return an exit code."""
+    for warning in stale_releases(moduleconf.load()):
+        print(f"Warning: {warning}")
     problems = check(folder.resolve())
     if problems:
         print(f"LEAK CHECK FAILED for {folder}:", file=sys.stderr)
