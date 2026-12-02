@@ -139,8 +139,9 @@ A sheet without its own `solutions-released` follows `defaults:` for its kind.
 
 Problem sheets work the same way. A sheet's own entry wins over `defaults:`; settings missing
 there (or empty) come from `defaults:`. If you always publish problem-sheet solutions together
-with the sheet, set `solutions-released: true` under `problem-sheets: defaults:` once, and
-delete the `solutions-released: false` lines under the individual sheets.
+with the sheet, set `solutions-released: true` under `problem-sheets: defaults:` once. (In
+modules created before v0.2.0, also delete the `solutions-released: false` lines under the
+individual sheets; the rollover script removes them too.)
 
 **Upload everything hidden, unhide when due.** A common Moodle routine is to upload all
 problem-sheet solutions at the start of term as hidden files and unhide each one on its day.
@@ -154,7 +155,7 @@ problem-sheets:
     show-release-note: false
 ```
 
-(and no `solutions-released: false` under the individual sheets). The leak check then treats
+(and no `solutions-released` under the individual sheets). The leak check then treats
 these solutions as released, so **Moodle's "hidden" setting is the only protection**: check
 the visibility of every file after each upload. Keep releasing assignment solutions one by one
 with `solutions-released`, so that the build itself leaves them out until they are due.
@@ -162,7 +163,33 @@ with `solutions-released`, so that the build itself leaves them out until they a
 **Leak check.** After every student build a check reads the same flags and looks through
 `_build/student/`. It fails the build (and refuses to make the upload folder) if it finds a
 staff file or the solutions of a sheet that is not released. You can run it on its own with
-`uv run scripts/leak_check.py`.
+`uv run scripts/leak_check.py`. It also warns (without failing) about a sheet marked released
+with a `release-date` before the academic year in `term` started (taken as 1 August): most
+likely last year's flag, left behind when the module moved to a new year.
+
+## New academic year
+
+Once a year, before the first build for the new year, commit your work and run:
+
+```
+uv run scripts/rollover.py 2027/28
+```
+
+It tags the current state with last year (e.g. `2026-27`, a local tag: `git push origin 2026-27`
+to back it up), so you can always see what students had that year. Then it prepares the new
+year, keeping the comments in `_module.yml`:
+
+- `_module.yml`: the new year in `term`; `solutions-released` back to `false` under
+  `defaults:` and removed under each sheet (so every sheet follows `defaults:`),
+  `release-date` emptied, assignment `deadline`s back to `TBC`, and
+  `notes: url:` emptied;
+- `notes/changes.qmd`: last year's entries replaced by "First version for 2027/28";
+- every sheet: its `changes:` list removed from the front matter.
+
+Nothing is committed. Review the changes with `git diff` and commit them, then set the new
+deadlines (and `solutions-released: true` under `problem-sheets: defaults:` again if you
+publish solutions together with the sheets), build, and upload to Moodle as at the start of a
+new module (including the new address in `notes: url:`).
 
 ## Writing
 
@@ -174,7 +201,7 @@ notes/                      lecture notes (a Quarto book): add chapters in notes
 sheets/
   problem-sheets/<id>/<id>.qmd, <id>-solutions.qmd
   assignments/<id>/<id>.qmd, <id>-solutions.qmd
-scripts/                    build, leak check, upload (Python)
+scripts/                    build, leak check, upload, new year (Python)
 _scratch/                   your old material while rewriting (not committed, not backed up)
 ```
 

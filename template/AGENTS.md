@@ -46,6 +46,8 @@ scripts/
   import_latex.py  LaTeX sheet or notes -> .qmd (Pandoc + a Lua filter inside the script);
                    leaves unknown LaTeX raw and reports it; never fails on unknown input
   pages_check.py   stricter check before publishing the notes: notes only, no sheet at all
+  rollover.py      new academic year: tags last year, resets release flags, deadlines,
+                   notes url, changes (text edits of _module.yml, so comments survive)
 .github/workflows/
   private-guard.yml  fails if the repository is ever public
   publish-notes.yml  notes -> GitHub Pages; off unless the PUBLISH_NOTES variable is true
@@ -67,6 +69,7 @@ uv run scripts/build.py student --only sheets
 uv run scripts/leak_check.py              # check _build/student
 uv run scripts/build.py --refresh         # clear notes/_freeze, re-run all notes code
 uv run scripts/tikz.py --force            # rebuild all TikZ figures
+uv run scripts/rollover.py 2027/28        # new academic year (clean git tree; no commit)
 cd sheets && uv run quarto preview <file> # preview (uv run: project Python for code cells)
 ```
 
