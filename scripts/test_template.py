@@ -6,7 +6,8 @@
 
 Sets: defaults (generate only), small (2 + 1 sheets, with a TikZ figure and a code cell
 added and a LaTeX sheet and LaTeX notes imported with scripts/import_latex.py; both builds; a planted leak
-must make the leak check fail, and a sheet among the notes the pages check), no-assignments (student build). Also run on Ubuntu and macOS by .github/workflows/test-template.yml.
+must make the leak check fail, and a sheet among the notes the pages check; then a yearly
+rollover with scripts/rollover.py and a student build of the sheets), no-assignments (student build). Also run on Ubuntu and macOS by .github/workflows/test-template.yml.
 
     uv run scripts/test_template.py            all answer sets
     uv run scripts/test_template.py small      one set (defaults, small, no-assignments)
@@ -258,6 +259,80 @@ def check_pages(dest: Path) -> None:
     copy.unlink()
 
 
+def check_rollover(dest: Path) -> list[str]:
+    """Release sheets with dates and changes, roll over to 2027/28 and check the result."""
+    module = dest / "_module.yml"
+    text = module.read_text(encoding="utf-8")
+    # Released: problem sheets by defaults (the first solutions-released line), sheet 1 and
+    # assignment 1 by their own entries, with release dates
+    text = text.replace("    solutions-released: false\n", "    solutions-released: true\n", 1)
+    text = text.replace("  problem-sheet-1:\n", "  problem-sheet-1:\n    solutions-released: true\n")
+    text = text.replace("    release-date:\n", "    release-date: 2026-10-12   # kept comment\n", 1)
+    text = text.replace("  assignment-1:\n", "  assignment-1:\n    solutions-released: true\n")
+    head, _, tail = text.rpartition("    release-date:\n")   # assignment-1's, the last one
+    text = head + "    release-date: 2026-10-22\n" + tail
+    text = text.replace("deadline: TBC", "deadline: 2026-10-15 12:00")
+    text = text.replace('  url: ""', '  url: "https://example.org/notes/index.html"')
+    module.write_text(text, encoding="utf-8")
+    sheet = dest / "sheets" / "problem-sheets" / "problem-sheet-1" / "problem-sheet-1.qmd"
+    sheet.write_text(sheet.read_text(encoding="utf-8").replace(
+        "---\n", '---\nchanges:\n  - date: 2026-10-14\n    text: "Question 1 corrected."\n', 1),
+        encoding="utf-8")
+    changes = dest / "notes" / "changes.qmd"
+    changes.write_text(changes.read_text(encoding="utf-8").replace(
+        "- First version for 2026/27.",
+        "**14 October 2026**\n\n- Fixed a typo.\n\n- First version for 2026/27."),
+        encoding="utf-8")
+
+    # The leak check's safety net: last year's release dates in a new year
+    module.write_text(text.replace("2026/27", "2027/28"), encoding="utf-8")
+    out = run(["uv", "run", "scripts/leak_check.py"], dest)
+    problems = [] if "problem-sheet-1: released on 2026-10-12, before 2027/28" in out else [
+        f"leak check: no warning for last year's release date in:\n{out}"]
+    module.write_text(text, encoding="utf-8")
+
+    git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
+    run(["git", "init", "-q"], dest)
+    run(["git", "add", "-A"], dest)
+    run([*git, "commit", "-q", "-m", "2026/27"], dest)
+    (dest / "uncommitted.txt").write_text("x", encoding="utf-8")
+    run(["uv", "run", "scripts/rollover.py", "2027/28"], dest, expect_failure=True)
+    (dest / "uncommitted.txt").unlink()
+    run(["uv", "run", "scripts/rollover.py", "2027/28"], dest)
+
+    if "2026-27" not in run(["git", "tag", "--list"], dest).split():
+        problems.append("rollover: no tag 2026-27")
+    text = module.read_text(encoding="utf-8")
+    conf = yaml.safe_load(text)
+    for kind in ("problem-sheets", "assignments"):
+        for sheet_id, entry in conf[kind].items():
+            for key, expected in (("solutions-released", False), ("release-date", None)):
+                if (entry or {}).get(key, expected) != expected:
+                    problems.append(f"rollover: {kind}/{sheet_id} {key} = {entry[key]!r}")
+    if conf["module"]["term"] != "Term 1, 2027/28":
+        problems.append(f"rollover: term = {conf['module']['term']!r}")
+    if conf["assignments"]["assignment-1"]["deadline"] != "TBC":
+        problems.append("rollover: assignment deadline not TBC")
+    if conf["notes"]["url"] != "":
+        problems.append("rollover: notes url not emptied")
+    if "# kept comment" not in text:
+        problems.append("rollover: comment in _module.yml lost")
+    changed = changes.read_text(encoding="utf-8")
+    if "- First version for 2027/28." not in changed or "Fixed a typo" in changed:
+        problems.append(f"rollover: notes/changes.qmd is\n{changed}")
+    if "changes:" in sheet.read_text(encoding="utf-8"):
+        problems.append("rollover: changes: left in problem-sheet-1.qmd")
+
+    # The new year's first student build: no solutions, no warnings
+    out = run(["uv", "run", "scripts/build.py", "student", "--only", "sheets"], dest)
+    if "Warning:" in out:
+        problems.append(f"rollover: leak check warnings after the rollover:\n{out}")
+    student = dest / "_build" / "student"
+    problems += [f"rollover: {p.relative_to(dest).as_posix()} in the student build"
+                 for p in student.rglob("*-solutions*")]
+    return problems
+
+
 def check_layout(dest: Path, answers: dict) -> list[str]:
     """Problems with the generated files: sheet folders and _module.yml entries."""
     problems = []
@@ -305,6 +380,7 @@ def test(name: str) -> list[str]:
         problems += check_extras(dest)
         check_leak_detected(dest)
         check_pages(dest)
+        problems += check_rollover(dest)
     return problems
 
 

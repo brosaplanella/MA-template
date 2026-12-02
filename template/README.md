@@ -162,7 +162,32 @@ with `solutions-released`, so that the build itself leaves them out until they a
 **Leak check.** After every student build a check reads the same flags and looks through
 `_build/student/`. It fails the build (and refuses to make the upload folder) if it finds a
 staff file or the solutions of a sheet that is not released. You can run it on its own with
-`uv run scripts/leak_check.py`.
+`uv run scripts/leak_check.py`. It also warns (without failing) about a sheet marked released
+with a `release-date` before the academic year in `term` started (taken as 1 August): most
+likely last year's flag, left behind when the module moved to a new year.
+
+## New academic year
+
+Once a year, before the first build for the new year, commit your work and run:
+
+```
+uv run scripts/rollover.py 2027/28
+```
+
+It tags the current state with last year (e.g. `2026-27`, a local tag: `git push origin 2026-27`
+to back it up), so you can always see what students had that year. Then it prepares the new
+year, keeping the comments in `_module.yml`:
+
+- `_module.yml`: the new year in `term`; every `solutions-released` back to `false` (also
+  under `defaults:`), `release-date` emptied, assignment `deadline`s back to `TBC`, and
+  `notes: url:` emptied;
+- `notes/changes.qmd`: last year's entries replaced by "First version for 2027/28";
+- every sheet: its `changes:` list removed from the front matter.
+
+Nothing is committed. Review the changes with `git diff` and commit them, then set the new
+deadlines (and `solutions-released: true` under `problem-sheets: defaults:` again if you
+publish solutions together with the sheets), build, and upload to Moodle as at the start of a
+new module (including the new address in `notes: url:`).
 
 ## Writing
 
@@ -174,7 +199,7 @@ notes/                      lecture notes (a Quarto book): add chapters in notes
 sheets/
   problem-sheets/<id>/<id>.qmd, <id>-solutions.qmd
   assignments/<id>/<id>.qmd, <id>-solutions.qmd
-scripts/                    build, leak check, upload (Python)
+scripts/                    build, leak check, upload, new year (Python)
 _scratch/                   your old material while rewriting (not committed, not backed up)
 ```
 
