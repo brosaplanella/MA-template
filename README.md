@@ -60,9 +60,8 @@ changes to the template are included.
   never touches them. Keep that list and the module README ("Template and module files")
   in step. Starter content that a module may delete (the placeholder chapter, the stub
   sheets) is also in `_exclude` for updates, so that `copier update` does not re-create it.
-- **On GitHub**, the same test runs on Ubuntu and macOS for every pull request that touches
-  the template (and by hand: Actions > Test template > Run workflow). Windows is tested
-  locally.
+- **On GitHub**, the same test runs on Ubuntu, macOS and Windows for every pull request that
+  touches the template (and by hand: Actions > Test template > Run workflow).
 - **Releases** are git tags (`v0.1.0`, `v0.1.1`, ...); `copier update` moves a module to the
   latest one. Tag only after `test_template.py` passes.
 
