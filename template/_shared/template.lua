@@ -354,6 +354,7 @@ local function banner()
       quarto.log.warning(info.id .. ": solutions are marked as released, but the "
         .. "release date " .. common.str(date) .. " is in the future.")
     end
+    if not common.show_release_note(info) then return nil end
     if date then
       return "Solutions released on " .. common.format_date(date, false) .. ".", false
     end

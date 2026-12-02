@@ -122,6 +122,11 @@ function M.release_date(info)
   return M.nonempty_setting(info, "release-date")
 end
 
+-- Show the "Solutions released" line on released solutions? (default: yes)
+function M.show_release_note(info)
+  return M.setting(info, "show-release-note") ~= false
+end
+
 -- The staff profile must be asked for explicitly; anything else is a student build.
 function M.is_staff()
   local profiles = quarto.project.profile or {}

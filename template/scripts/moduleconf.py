@@ -94,3 +94,8 @@ def nonempty_setting(conf: dict, kind: str, sheet_id: str, key: str):
 def release_date(conf: dict, kind: str, sheet_id: str):
     """The sheet's release date, or None when it is missing or empty."""
     return nonempty_setting(conf, kind, sheet_id, "release-date")
+
+
+def show_release_note(conf: dict, kind: str, sheet_id: str) -> bool:
+    """Show the "Solutions released" line on released solutions? (default: yes)"""
+    return setting(conf, kind, sheet_id, "show-release-note") is not False
