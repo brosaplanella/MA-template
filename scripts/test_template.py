@@ -306,9 +306,15 @@ def check_rollover(dest: Path) -> list[str]:
     conf = yaml.safe_load(text)
     for kind in ("problem-sheets", "assignments"):
         for sheet_id, entry in conf[kind].items():
-            for key, expected in (("solutions-released", False), ("release-date", None)):
-                if (entry or {}).get(key, expected) != expected:
-                    problems.append(f"rollover: {kind}/{sheet_id} {key} = {entry[key]!r}")
+            entry = entry or {}
+            if sheet_id == "defaults":
+                if entry.get("solutions-released") is not False:
+                    problems.append(f"rollover: {kind} defaults solutions-released not false")
+            elif "solutions-released" in entry:   # sheets follow defaults (#57)
+                problems.append(f"rollover: {kind}/{sheet_id} still has solutions-released")
+            if entry.get("release-date") is not None:
+                problems.append(f"rollover: {kind}/{sheet_id} release-date = "
+                                f"{entry['release-date']!r}")
     if conf["module"]["term"] != "Term 1, 2027/28":
         problems.append(f"rollover: term = {conf['module']['term']!r}")
     if conf["assignments"]["assignment-1"]["deadline"] != "TBC":

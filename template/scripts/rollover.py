@@ -7,8 +7,9 @@ Needs a clean git tree (commit your work first). Then:
 
 1. Tags the current state with last year (e.g. `2026-27`), as the record of what was
    released that year. A local tag: push it with `git push origin 2026-27` if you like.
-2. _module.yml: the new year in `term` (keeping "Term N, "), every `solutions-released`
-   back to false (sheets and defaults), `release-date` emptied, assignment `deadline`
+2. _module.yml: the new year in `term` (keeping "Term N, "), `solutions-released` back to
+   false in `defaults` and removed under each sheet (so every sheet follows `defaults`),
+   `release-date` emptied, assignment `deadline`
    back to TBC, `notes: url:` emptied. Edited as text, so comments are kept.
 3. notes/changes.qmd: the entries replaced by "First version for 2027/28".
 4. Every sheet: the `changes:` list removed from its front matter.
@@ -43,13 +44,15 @@ def edit_module(text: str, old_year: str, new_year: str) -> tuple[str, dict[str,
     """_module.yml for the new year, and how many lines of each kind changed."""
     counts = {"term": 0, "solutions-released": 0, "release-date": 0, "deadline": 0,
               "notes url": 0}
-    section = None
+    section = entry = None
     lines = []
     for line in text.splitlines(keepends=True):
         body = line.rstrip("\r\n")
         end = line[len(body):]
         if re.match(r"^[\w-]+:", body):
-            section = body.split(":")[0]
+            section, entry = body.split(":")[0], None
+        elif re.match(r"^  [\w-]+:\s*(#.*)?$", body):
+            entry = body.split(":")[0].strip()
         match = KEY_RE.match(body)
         if match:
             key, value = match["key"].strip()[:-1], match["value"].strip()
@@ -57,6 +60,12 @@ def edit_module(text: str, old_year: str, new_year: str) -> tuple[str, dict[str,
             new = None
             if key == "term" and section == "module" and old_year in value:
                 new = match["key"] + " " + value.replace(old_year, new_year)
+            elif key == "solutions-released" and entry not in (None, "defaults"):
+                # A sheet's own line (true or false) would override defaults (#57):
+                # remove it, so the sheet follows defaults, which is set to false below
+                if value.lower() in ("true", "yes", "on"):
+                    counts["solutions-released"] += 1
+                continue
             elif key == "solutions-released" and value.lower() in ("true", "yes", "on"):
                 new = match["key"] + " false"
             elif key == "release-date" and value not in ("", "~", "null", '""', "''"):
@@ -163,7 +172,8 @@ def main() -> int:
 
     print(f"Tagged last year's state as {tag} (local tag; `git push origin {tag}` to back it up).")
     print(f"\n_module.yml: term set to {moduleconf.academic_year(new_conf)}; "
-          f"{counts['solutions-released']} solutions-released set to false, "
+          f"{counts['solutions-released']} released sheet(s) or default reset "
+          "(sheets now follow defaults), "
           f"{counts['release-date']} release-date emptied, "
           f"{counts['deadline']} deadline set to TBC"
           + (", notes url emptied." if counts["notes url"] else "."))
