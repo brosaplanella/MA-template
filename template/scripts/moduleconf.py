@@ -74,3 +74,23 @@ def setting(conf: dict, kind: str, sheet_id: str, key: str):
 
 def is_released(conf: dict, kind: str, sheet_id: str) -> bool:
     return setting(conf, kind, sheet_id, "solutions-released") is True
+
+
+def _is_empty(value) -> bool:
+    """An empty value (`key:` with nothing after it, `~`, `null` or "") counts as missing."""
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def nonempty_setting(conf: dict, kind: str, sheet_id: str, key: str):
+    """Like setting(), but an empty value counts as missing (so `defaults` applies)."""
+    section = conf.get(kind) or {}
+    entry = section.get(sheet_id) or {}
+    if not _is_empty(entry.get(key)):
+        return entry[key]
+    value = (section.get("defaults") or {}).get(key)
+    return None if _is_empty(value) else value
+
+
+def release_date(conf: dict, kind: str, sheet_id: str):
+    """The sheet's release date, or None when it is missing or empty."""
+    return nonempty_setting(conf, kind, sheet_id, "release-date")

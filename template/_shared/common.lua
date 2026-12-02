@@ -98,6 +98,30 @@ function M.released(info)
   return M.setting(info, "solutions-released") == true
 end
 
+-- An empty value (`key:` with nothing after it, `~`, `null` or "") counts as missing.
+-- Pandoc gives "" for the first three and empty Inlines for "".
+local function is_empty(v)
+  if v == nil then return true end
+  if type(v) == "boolean" then return false end
+  return pandoc.utils.stringify(v):match("%S") == nil
+end
+
+-- Like setting(), but an empty value counts as missing (so `defaults` applies).
+function M.nonempty_setting(info, key)
+  local section = M.config()[info.kind]
+  if not is_map(section) then return nil end
+  local entry = section[info.id]
+  if is_map(entry) and not is_empty(entry[key]) then return entry[key] end
+  local defaults = section["defaults"]
+  if is_map(defaults) and not is_empty(defaults[key]) then return defaults[key] end
+  return nil
+end
+
+-- The sheet's release date, or nil when it is missing or empty.
+function M.release_date(info)
+  return M.nonempty_setting(info, "release-date")
+end
+
 -- The staff profile must be asked for explicitly; anything else is a student build.
 function M.is_staff()
   local profiles = quarto.project.profile or {}

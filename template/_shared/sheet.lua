@@ -20,7 +20,12 @@ local function sheet(args)
     quarto.log.warning("{{< sheet " .. key .. " >}} only works in sheets/<kind>/<id>/ files")
     return pandoc.Inlines({})
   end
-  local value = common.setting(info, key)
+  local value
+  if key == "release-date" then
+    value = common.release_date(info)  -- an empty date counts as missing
+  else
+    value = common.setting(info, key)
+  end
   if value == nil then
     quarto.log.warning(info.id .. ": no setting '" .. key .. "' in _module.yml")
     return pandoc.Strong(pandoc.Str("[" .. key .. " missing]"))
