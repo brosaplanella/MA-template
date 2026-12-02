@@ -96,6 +96,18 @@ h2 .marks-total {
   vertical-align: -0.15em;
 }
 
+/* ... drawn in the theme colour like the stars (--accent, which switches in dark
+   mode), whatever colour it was drawn in: fills and strokes take currentColor,
+   except those set to none (so filled shapes and stroked lines both work) */
+.difficulty-image svg,
+.difficulty-image svg [fill]:not([fill='none']) {
+  fill: currentColor;
+}
+
+.difficulty-image svg [stroke]:not([stroke='none']) {
+  stroke: currentColor;
+}
+
 /* [text]{.marking} and ::: {.marking}: notes for markers (staff builds only) */
 .marking {
   font-size: 0.9em;
