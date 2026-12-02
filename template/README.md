@@ -259,6 +259,11 @@ and the PDF output uses the `.pdf` while the HTML uses the `.svg`:
 
 Figures can use the palette colours after `\input{palette.tex}`.
 
+A custom `difficulty-icon` (e.g. `sheets/figs/bolt.tex`) should be drawn in one colour,
+`accent` (after `\input{palette.tex}`): the PDF shows the icon in the colours it was drawn
+in, while the HTML recolours every fill and stroke to the theme accent, so it stays readable
+in dark mode.
+
 ### Maths and LaTeX packages
 
 The HTML shows maths with MathJax, which understands maths-mode LaTeX (including the AMS
