@@ -34,6 +34,9 @@ problem-sheets:
     # Lecturers who publish solutions together with the sheet can set this to
     # true here; otherwise release each sheet's solutions below.
     solutions-released: false
+    # Released solutions say "Solutions released (on <release-date>)." under the
+    # title; false leaves that line out (here for all sheets, or per sheet).
+    show-release-note: true
 [% for i in range(1, n_problem_sheets + 1) %]
   problem-sheet-[[ i ]]:
     # Set to true (and add the date) when the solutions can be shown to students.
@@ -46,6 +49,7 @@ problem-sheets:
 assignments:
   defaults:
     solutions-released: false
+    show-release-note: true   # false: no "Solutions released" line on solutions
     submission: >-
       upload your answers via Moodle as a single PDF file (typed, or a scan of
       handwritten work).

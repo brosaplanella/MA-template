@@ -349,11 +349,12 @@ local function banner()
     return "STAFF COPY – DO NOT DISTRIBUTE. Upload the student build instead.", true
   end
   if info.role == "solutions" and not withheld then
-    local date = common.setting(info, "release-date")
+    local date = common.release_date(info)
     if date and common.in_future(date) then
       quarto.log.warning(info.id .. ": solutions are marked as released, but the "
         .. "release date " .. common.str(date) .. " is in the future.")
     end
+    if not common.show_release_note(info) then return nil end
     if date then
       return "Solutions released on " .. common.format_date(date, false) .. ".", false
     end
