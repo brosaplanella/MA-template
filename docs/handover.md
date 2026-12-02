@@ -6,11 +6,9 @@ anyone maintaining or using the template meanwhile, and for the author on return
 
 ## State at the time of writing
 
-- Latest tag: `v0.1.5` (1 December). `main` has five merged pull requests on top of it
-  (#51, #54, #55, #56, #58), not yet tagged. Choosing the next tag (and whether it
-  is the frozen v0.1) is the author's decision.
-- Open pull requests: #60 (README: CI also runs on Windows) and this note. One is expected
-  for #37 (yearly rollover script); see below.
+- Latest tag: `v0.2.0` (2 December), the frozen version: everything below, including the
+  yearly rollover script (#37). [CHANGELOG.md](../CHANGELOG.md) lists the changes per tag.
+- No pull requests are open.
 - MA302 has been ported onto the template (#11, closed 2 December), in its own private
   repository. It is the only real module on the template so far.
 
@@ -25,7 +23,7 @@ anyone maintaining or using the template meanwhile, and for the author on return
 | `v0.1.4` | 22 Nov | LaTeX import of lecture notes (#41); CI also on Windows. |
 | `v0.1.5` | 1 Dec | `notes_xref.py` numbers subfigures from their parent instead of crashing (#47). |
 
-Merged on `main` since `v0.1.5` (untagged), mostly follow-ups from the MA302 port:
+`v0.2.0` (2 December), mostly follow-ups from the MA302 port:
 
 - #51: `copier update` no longer re-creates starter content a module has deleted (#49).
 - #54: a custom difficulty icon follows the theme colour, so it is readable in dark mode (#50).
@@ -36,6 +34,9 @@ Merged on `main` since `v0.1.5` (untagged), mostly follow-ups from the MA302 por
   reports only the package commands the text uses, and reports references by number (#52).
 - #58: the wizard no longer writes `solutions-released: false` under each sheet in
   `_module.yml`, so `defaults:` applies (#57).
+- #61: `scripts/rollover.py` for a new academic year, and a leak-check warning for sheets
+  released before the current academic year (#37).
+- #59, #60, #62: this note, README fix on CI, and `CHANGELOG.md`.
 
 ## How to check it
 
@@ -74,8 +75,6 @@ uv run scripts/build.py staff
 
 ## Uncertain
 
-- **Untagged changes.** `uvx copier copy` and `copier update` use the latest tag, so new and
-  updated modules do not get the changes listed above for `main` until it is tagged.
 - **`copier update` testing.** `test_template.py` tests `copier copy` only. #13 (update
   existing modules) is still open and asks for a real update between two versions,
   conflicts included, to be tested. Whether this has been done by hand (for example on
@@ -83,21 +82,14 @@ uv run scripts/build.py staff
 - **Older modules and `solutions-released: false`.** Modules created before #58 (MA302)
   still have `solutions-released: false` under each sheet, and `_module.yml` is never
   touched by updates. The README advice in "Releasing solutions" to delete those lines covers
-  this; it now matters only for older modules.
-- **#37 before the freeze?** The rollover script is in the "v0.1 freeze" milestone, and its
-  pull request was not open at the time of writing. If it does not merge before 15 December,
-  it waits until January.
+  this, and `scripts/rollover.py` removes them at the first rollover.
 - Questions still open from the brief or the decisions log: `static/` folder for final
   student PDFs (#17), and whether general editor conventions are personal or departmental
   (#14).
 
 ## What comes next
 
-Before the freeze (milestone "v0.1 freeze"):
-
-- #37: yearly rollover script (`scripts/rollover.py`) and a leak-check warning for sheets
-  released before the current academic year.
-- #12: tag the frozen version once the pull requests for the freeze have merged.
+The "v0.1 freeze" milestone is done (#37 and #12, tagged as `v0.2.0`).
 
 After the author returns (milestone "Later", or no milestone):
 

@@ -9,7 +9,9 @@ changed by `copier update`: **"In your module"** lists what to do by hand.
 To add an entry: write it under "Unreleased" in the pull request that makes the change. When
 tagging, rename "Unreleased" to the new version and date.
 
-## Unreleased (v0.2.0)
+## Unreleased
+
+## v0.2.0 (2026-12-02)
 
 The v0.1 freeze (#12): fixes and features from the MA302 port.
 
