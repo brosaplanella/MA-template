@@ -12,6 +12,7 @@ A setting is looked up in the sheet's own entry, then in the kind's `defaults`.
 
 from __future__ import annotations
 
+import datetime
 import os
 import re
 import subprocess
@@ -41,6 +42,11 @@ BUILD = ROOT / "_build"
 MARKER_RE = re.compile(
     rb"ma-template-doc kind=([\w-]+) id=([\w.-]+) role=(\w+) build=(\w+)"
 )
+
+# `term` ends with the academic year, e.g. "Term 1, 2026/27"
+YEAR_RE = re.compile(r"(\d{4})/(\d{2})\s*$")
+# An academic year 2026/27 is taken to start on 1 August 2026
+YEAR_START_MONTH = 8
 
 
 def _read(path: Path) -> dict:
@@ -99,3 +105,28 @@ def release_date(conf: dict, kind: str, sheet_id: str):
 def show_release_note(conf: dict, kind: str, sheet_id: str) -> bool:
     """Show the "Solutions released" line on released solutions? (default: yes)"""
     return setting(conf, kind, sheet_id, "show-release-note") is not False
+
+
+# Academic year (Python only: the Lua filter does not need it) -------------------
+
+
+def academic_year(conf: dict) -> str | None:
+    """The academic year at the end of `term` (e.g. "2026/27"), or None."""
+    match = YEAR_RE.search(str((conf.get("module") or {}).get("term") or ""))
+    return match.group(0).strip() if match else None
+
+
+def year_start(conf: dict) -> datetime.date | None:
+    """The first day of the academic year in `term` (1 August), or None."""
+    year = academic_year(conf)
+    return datetime.date(int(year[:4]), YEAR_START_MONTH, 1) if year else None
+
+
+def as_date(value) -> datetime.date | None:
+    """A YYYY-MM-DD[ HH:MM] value from _module.yml as a date (None if it is not one)."""
+    if isinstance(value, datetime.date):
+        return value if not isinstance(value, datetime.datetime) else value.date()
+    try:
+        return datetime.date.fromisoformat(str(value).strip()[:10])
+    except ValueError:
+        return None
