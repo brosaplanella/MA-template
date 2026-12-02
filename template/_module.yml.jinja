@@ -34,8 +34,8 @@ problem-sheets:
     solutions-released: false
 [% for i in range(1, n_problem_sheets + 1) %]
   problem-sheet-[[ i ]]:
-    # Set to true (and add the date) when the solutions can be shown to students.
-    solutions-released: false
+    # Add solutions-released: true (and the date) when the solutions can be shown
+    # to students; until then the sheet follows defaults above.
     release-date:
 [% endfor %]
 [% endif %]
@@ -56,8 +56,8 @@ assignments:
   assignment-[[ i ]]:
     deadline: TBC   # YYYY-MM-DD HH:MM
     deadline-label: "UK time"
-    # Set to true (and add the date) when the solutions can be shown to students.
-    solutions-released: false
+    # Add solutions-released: true (and the date) when the solutions can be shown
+    # to students; until then the sheet follows defaults above.
     release-date:
 [% endfor %]
 [% endif %]

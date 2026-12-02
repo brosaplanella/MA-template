@@ -126,9 +126,11 @@ Every sheet has an entry in [`_module.yml`](_module.yml):
 assignments:
   assignment-1:
     deadline: 2026-10-15 12:00
-    solutions-released: false   # set to true when students may see the solutions
+    solutions-released: true    # add this line when students may see the solutions
     release-date: 2026-10-22    # shown as "Solutions released on 22 October 2026"
 ```
+
+A sheet without its own `solutions-released` follows `defaults:` for its kind.
 
 - `false` (the default): the student build leaves the solutions out completely.
 - `true`: the student build includes them, without marks and marker notes, with a
