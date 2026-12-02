@@ -41,6 +41,7 @@ always read it and build before committing.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -902,6 +903,40 @@ class Import:
             print("  no raw LaTeX left")
 
 
+NUMBERED_REF = re.compile(r"\b(Definition|Theorem|Lemma|Proposition|Corollary|Example|Remark|"
+                          r"Section|Chapter|Equation|Figure)\s+(\d+(?:\.\d+)*)\b")
+
+
+def notes_references(text: str) -> list[str]:
+    """Report lines for references by number ("Definition 2.12") outside maths, with the
+    matching {{< notes label >}} from _shared/generated/notes-xref.json when there is one."""
+    # Maths and raw LaTeX out, keeping the line breaks (for the line numbers)
+    blank = lambda m: re.sub(r"[^\n]", " ", m.group(0))
+    text = re.sub(r"\$\$.*?\$\$|(?<!\\)\$.*?(?<!\\)\$|```.*?```|`[^`]*`\{=latex\}", blank, text,
+                  flags=re.S)
+    found = [(text.count("\n", 0, m.start()) + 1, m.group(1), m.group(2))
+             for m in NUMBERED_REF.finditer(text)]
+    if not found:
+        return []
+    xref_file = ROOT / "_shared" / "generated" / "notes-xref.json"
+    try:
+        xref = json.loads(xref_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        xref = {}
+    by_number: dict[tuple[str, str], list[str]] = {}
+    for label, entry in xref.items():
+        by_number.setdefault((entry.get("name"), entry.get("number")), []).append(label)
+    lines = []
+    for lineno, name, number in found:
+        line = f"line {lineno}: {name} {number}"
+        if xref:
+            labels = by_number.get((name, number))
+            line += (" -> " + " or ".join(f"{{{{< notes {l} >}}}}?" for l in labels) if labels
+                     else " -> no label in the notes has this number (it may need one)")
+        lines.append(line)
+    return lines
+
+
 def raw_latex(text: str):
     """(what, line number) for each piece of raw LaTeX left in the Markdown: a raw block
     once (by its environment or first command), inline pieces by command."""
@@ -958,6 +993,12 @@ def import_sheet(source: Path, dest: Path, force: bool, difficulty: dict[str, st
     print(f"  {questions} question(s)" if questions else
           "  no top-level enumerate: no Question headings were made")
     imp.print_report({rel: text})
+    refs = notes_references(text)
+    if refs:
+        print("  references by number, perhaps to the lecture notes (check them; use "
+              "{{< notes label >}} so the number stays right):")
+        for line in refs:
+            print(f"    {line}")
     if not (ROOT / "_module.yml").read_text(encoding="utf-8").count(f"{sheet_id}:"):
         print(f"  note: add an entry for {sheet_id} under {kind}: in _module.yml")
     return 0
