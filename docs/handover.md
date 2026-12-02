@@ -9,7 +9,8 @@ anyone maintaining or using the template meanwhile, and for the author on return
 - Latest tag: `v0.1.5` (1 December). `main` has five merged pull requests on top of it
   (#51, #54, #55, #56, #58), not yet tagged. Choosing the next tag (and whether it
   is the frozen v0.1) is the author's decision.
-- No pull requests are open. One is expected for #37 (yearly rollover script); see below.
+- Open pull requests: #60 (README: CI also runs on Windows) and this note. One is expected
+  for #37 (yearly rollover script); see below.
 - MA302 has been ported onto the template (#11, closed 2 December), in its own private
   repository. It is the only real module on the template so far.
 
@@ -86,8 +87,6 @@ uv run scripts/build.py staff
 - **#37 before the freeze?** The rollover script is in the "v0.1 freeze" milestone, and its
   pull request was not open at the time of writing. If it does not merge before 15 December,
   it waits until January.
-- **README out of date on CI.** The top-level README says Windows is tested locally, but the
-  workflow now also runs on Windows.
 - Questions still open from the brief or the decisions log: `static/` folder for final
   student PDFs (#17), and whether general editor conventions are personal or departmental
   (#14).
