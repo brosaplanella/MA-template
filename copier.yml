@@ -28,6 +28,7 @@ _skip_if_exists:
   - _shared/palette.yml
   - _shared/header-*.qmd
   - _shared/generated/**
+  - docs/conventions.md
   - notes/*.qmd
   - notes/refs.bib
   - sheets/problem-sheets/**

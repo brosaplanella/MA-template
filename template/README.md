@@ -202,6 +202,7 @@ sheets/
   problem-sheets/<id>/<id>.qmd, <id>-solutions.qmd
   assignments/<id>/<id>.qmd, <id>-solutions.qmd
 scripts/                    build, leak check, upload, new year (Python)
+docs/conventions.md         the module's conventions: notation, coordinates, ... (edit it)
 _scratch/                   your old material while rewriting (not committed, not backed up)
 ```
 
@@ -415,6 +416,7 @@ overwriting your work.
   (title, chapter list) and `notes/refs.bib`
 - the sheets in `sheets/problem-sheets/` and `sheets/assignments/`, and all `figs/`
 - `pyproject.toml`: add the Python packages your code cells need (then `uv sync`)
+- `docs/conventions.md`: the module's notation and other choices (starts with examples)
 
 **Template (do not edit in a module):** everything else in `_shared/`, `scripts/` and
 `src/moduletools/`, `sheets/_quarto*.yml` and `.github/workflows/`. Each of these files starts with a line saying

@@ -3,6 +3,20 @@
 Answers from the author to the questions in `audit-ma147.md`, plus the brief's open decisions.
 Newest first. Each entry: date, decision, and any consequence for the template.
 
+## 2026-12-04: conventions (#14)
+
+- The general conventions are shared by applied maths colleagues who adopt them, not
+  personal: generic principles only, in the editor plugin. British English spelling is one
+  of them.
+- All plugins (teaching and research) live in one public repository, `mmsg-claude-plugins`,
+  which is also the plugin marketplace; the editor is its first plugin. A plugin moves to
+  its own repository only if it ever needs different access. Being public, it never holds
+  module material: eval sheets are made up.
+- Choices that vary between modules (standards, notation, coordinate systems, voice) are not
+  general conventions: each module records them in `docs/conventions.md`, which wins where the
+  two disagree. The template ships it module-owned, with examples to change.
+- Each colleague runs the reviewers on their own Claude subscription; evals stay local.
+
 ## 2026-11-06: copier wizard (#7)
 
 - This repository is just the template; module files live in `template/` (copier
