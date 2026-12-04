@@ -11,6 +11,13 @@ tagging, rename "Unreleased" to the new version and date.
 
 ## Unreleased
 
+### Added
+
+- `docs/conventions.md`: the module's conventions (notation, coordinate systems, standards),
+  starting with examples to change. Module-owned; `AGENTS.md` tells agents to follow it (#14).
+  **In your module:** an update adds the file if you do not have one; edit or replace the
+  examples.
+
 ## v0.2.0 (2026-12-02)
 
 The v0.1 freeze (#12): fixes and features from the MA302 port.

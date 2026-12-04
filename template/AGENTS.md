@@ -48,6 +48,7 @@ scripts/
   pages_check.py   stricter check before publishing the notes: notes only, no sheet at all
   rollover.py      new academic year: tags last year, resets release flags, deadlines,
                    notes url, changes (text edits of _module.yml, so comments survive)
+docs/conventions.md  the module's conventions (notation, coordinates, standards); module-owned
 .github/workflows/
   private-guard.yml  fails if the repository is ever public
   publish-notes.yml  notes -> GitHub Pages; off unless the PUBLISH_NOTES variable is true
@@ -58,6 +59,9 @@ of module-owned files is in README.md ("Template and module files"). **In a modu
 template-owned files**: `uvx copier update` would overwrite or conflict with the change.
 If template behaviour must change, describe the change for an issue on the template
 repository instead.
+
+When writing or reviewing notes, sheets or solutions, follow `docs/conventions.md`: notation,
+coordinate systems, standards and other choices made for this module.
 
 ## Commands
 
